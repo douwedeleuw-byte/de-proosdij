@@ -1,0 +1,76 @@
+name: Deploy De Proosdij to school webserver
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "script.js"
+      - "favicon.svg"
+      - ".github/workflows/deploy-siteground.yml"
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out website files
+        uses: actions/checkout@v4
+
+      - name: Prepare isolated destination and backup
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          port: ${{ secrets.SSH_PORT }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          script: |
+            set -eu
+            WEBROOT="$HOME/www/douwedeleuw.stellamariscollege.eu/public_html"
+            STAGE="$HOME/.deploy-staging/de-proosdij-${{ github.run_id }}"
+            BACKUP="$HOME/.deploy-backups/de-proosdij"
+            test -d "$WEBROOT"
+            mkdir -p "$STAGE" "$BACKUP"
+            for file in index.html styles.css script.js favicon.svg; do
+              if [ -f "$WEBROOT/$file" ]; then
+                cp -p "$WEBROOT/$file" "$BACKUP/$file-${{ github.run_id }}"
+              fi
+            done
+            echo "DE_PROOSDIJ_DESTINATION_READY"
+
+      - name: Upload website files to isolated staging
+        uses: appleboy/scp-action@v1
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          port: ${{ secrets.SSH_PORT }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          source: "index.html,styles.css,script.js,favicon.svg"
+          target: "$HOME/.deploy-staging/de-proosdij-${{ github.run_id }}"
+          overwrite: true
+
+      - name: Publish files to the requested domain
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          port: ${{ secrets.SSH_PORT }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          passphrase: ${{ secrets.SSH_PASSPHRASE }}
+          script: |
+            set -eu
+            WEBROOT="$HOME/www/douwedeleuw.stellamariscollege.eu/public_html"
+            STAGE="$HOME/.deploy-staging/de-proosdij-${{ github.run_id }}"
+            test -d "$WEBROOT"
+            test -s "$STAGE/index.html"
+            test -s "$STAGE/styles.css"
+            test -s "$STAGE/script.js"
+            cp -a "$STAGE/." "$WEBROOT/"
+            test -s "$WEBROOT/index.html"
+            test -s "$WEBROOT/styles.css"
+            test -s "$WEBROOT/script.js"
+            rm -rf "$STAGE"
+            echo "DE_PROOSDIJ_PUBLISH_OK"
