@@ -1,17 +1,33 @@
-# Restaurant De Proosdij — website
+# De Proosdij — website
 
-Responsive one-page website for Restaurant De Proosdij in Meerssen.
+Responsive editorial website for Restaurant De Proosdij in Meerssen.
 
 ## Files
 - `index.html` — page structure, metadata and Restaurant structured data
 - `styles.css` — responsive visual design
-- `script.js` — mobile navigation and dynamic copyright year
+- `script.js` — accessible mobile navigation and header behavior
 - `favicon.svg` — site icon
 
-## Run locally
-Open `index.html` in a browser, or serve this directory with any static web server.
+## Publishing
 
-## Publish with GitHub Pages
-In the repository, open **Settings → Pages**, choose **Deploy from a branch**, select `main` and `/ (root)`, then save. The site will be published at the GitHub Pages URL shown there.
+The `.github/workflows/deploy-siteground.yml` workflow publishes the site to the existing school webserver when files on `main` change.
 
-Business details and reservation/menu links refer to the official De Proosdij website. Opening hours should be reconfirmed with the restaurant before visiting.
+Target webroot:
+`$HOME/www/douwedeleuw.stellamariscollege.eu/public_html`
+
+The workflow expects these GitHub Actions repository secrets:
+- `SSH_HOST`
+- `SSH_USER`
+- `SSH_PORT`
+- `SSH_PRIVATE_KEY`
+- `SSH_PASSPHRASE` (only when the private key has a passphrase)
+
+The workflow creates a backup of the existing site files before publishing. It does not configure DNS or hosting accounts.
+
+## Business information
+
+Restaurant De Proosdij, Markt 34, 6231 LS Meerssen  
+Telephone: 043 201 21 27  
+Email: info@deproosdijmeerssen.nl
+
+Opening information and reservation links are based on the restaurant's official website.
